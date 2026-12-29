@@ -18,3 +18,7 @@ button.primary{background:var(--red)}
 form{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #wishes{list-style:none;padding:0;display:grid;gap:8px}
 #wishes li{background:var(--cream);color:var(--night);padding:8px 12px;border-left:8px solid var(--red);overflow-wrap:anywhere}
+
+#countdown{color:var(--lantern);font-size:1.5rem;margin:8px 0}
+header button{margin-bottom:16px}
+#lantern{border:3px dashed var(--lantern);padding:8px 12px;overflow-wrap:anywhere}
