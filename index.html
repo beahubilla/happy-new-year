@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Town: New Year 2027</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header><h1>Lantern Town</h1><p id="status">Make your character to enter.</p></header>
+
+<main id="creator">
+  <canvas id="preview" width="128" height="160" aria-label="Character preview"></canvas>
+  <div id="options">
+    <label>Your name <input id="name" maxlength="14" placeholder="e.g. Mika"></label>
+    <div id="pickers"></div>
+    <button id="random" type="button">Surprise me</button>
+    <button id="enter" type="button" class="primary">Enter the town</button>
+  </div>
+</main>
+
+<main id="game" hidden>
+  <canvas id="town" tabindex="0" aria-label="Town. Move with arrow keys, WASD or by tapping."></canvas>
+  <form id="chatForm">
+    <input id="chat" maxlength="80" placeholder="Say something" autocomplete="off">
+    <button>Say</button>
+    <button type="button" data-emote="🎉">🎉</button>
+    <button type="button" data-emote="❤️">❤️</button>
+    <button type="button" data-emote="👋">👋</button>
+  </form>
+  <form id="wishForm">
+    <input id="wish" maxlength="140" placeholder="My wish for 2027 is…" autocomplete="off">
+    <button class="primary">Hang wish</button>
+  </form>
+  <h2>Wishes on the tree</h2>
+  <ul id="wishes"></ul>
+</main>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "rules": {
+    "players": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['name','look','x','y'])",
+        "name": { ".validate": "newData.isString() && newData.val().length <= 14" },
+        "msg": { ".validate": "newData.isString() && newData.val().length <= 80" }
+      }
+    },
+    "wishes": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid",
+        ".validate": "newData.hasChildren(['uid','name','text'])",
+        "uid": { ".validate": "newData.isString()" },
+        "name": { ".validate": "newData.isString() && newData.val().length <= 14" },
+        "text": { ".validate": "newData.isString() && newData.val().length <= 140" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
