@@ -24,6 +24,11 @@
 
 <main id="game" hidden>
   <canvas id="town" tabindex="0" aria-label="Town. Move with arrow keys, WASD or by tapping."></canvas>
+  <p class="rides"><button type="button" id="ride">Ride the coaster</button>
+    <button type="button" data-game="pop">Play Firework Pop</button>
+    <button type="button" data-game="catch">Play Dumpling Catch</button></p>
+  <dialog id="arcade"><h2></h2><p></p><canvas width="320" height="400"></canvas>
+    <form method="dialog"><button>Close game</button></form></dialog>
   <p id="lantern" aria-live="polite">Tap a lantern on the tree to read its wish.</p>
   <form id="chatForm">
     <input id="chat" maxlength="80" placeholder="Say something" autocomplete="off">
