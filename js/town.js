@@ -1,7 +1,8 @@
 import { drawSprite, cleanLook } from "./sprite.js";
+import { BOOTHS, track, drawFair, drawConfetti } from "./fair.js";
 import { midnight } from "./countdown.js";
 
-const W = 960, H = 640, TREE = { x: 480, y: 300 };
+const W = 960, H = 900, TREE = { x: 480, y: 300 };
 const HOUSES = [[60, 60, "#ef476f", "Bakery"], [260, 40, "#3ec1a8", "Tea House"],
   [580, 40, "#5b8def", "Post Office"], [780, 60, "#b56cff", "Toy Shop"],
   [80, 420, "#ff914d", "Noodles"], [760, 420, "#3ec1a8", "Flowers"]];
@@ -9,7 +10,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const lanternPos = i => ({ x: TREE.x - 38 + (i % 6) * 14, y: TREE.y - 128 + Math.floor(i / 6) * 28 });
 
-export function createTown(canvas, me, onLantern) {
+export function createTown(canvas, me, onLantern, onBooth) {
+  let rideStart = 0;
   const ctx = canvas.getContext("2d");
   const others = new Map();
   const keys = new Set();
@@ -17,7 +19,7 @@ export function createTown(canvas, me, onLantern) {
   let lanterns = [];
 
   addEventListener("keydown", e => {
-    if (e.target.tagName === "INPUT") return;
+    if (e.target.tagName === "INPUT" || document.querySelector("dialog[open]")) return;
     if (e.key.startsWith("Arrow")) e.preventDefault();
     keys.add(e.key.toLowerCase()); target = null;
   });
@@ -33,13 +35,22 @@ export function createTown(canvas, me, onLantern) {
       const p = lanternPos(i);
       return Math.abs(tap.x - p.x - 4) <= 7 && Math.abs(tap.y - p.y - 5) <= 12;
     });
-    if (hit >= 0) onLantern(lanterns[hit]);
+    const booth = BOOTHS.find(b => tap.x > b.x && tap.x < b.x + 140 && tap.y > b.y && tap.y < b.y + 110);
+    if (booth) onBooth(booth.id);
+    else if (hit >= 0) onLantern(lanterns[hit]);
     else target = tap;
   });
 
   const held = (...k) => k.some(n => keys.has(n)) ? 1 : 0;
 
   function move(dt) {
+    if (rideStart) {
+      const lap = (performance.now() - rideStart) / 9000;
+      const p = track(Math.PI / 2 + Math.min(lap, 1) * Math.PI * 2);
+      me.x = p.x; me.y = p.y; me.moving = false; target = null;
+      if (lap >= 1) rideStart = 0;
+      return;
+    }
     let dx = held("arrowright", "d") - held("arrowleft", "a");
     let dy = held("arrowdown", "s") - held("arrowup", "w");
     if (!dx && !dy && target) {
@@ -85,6 +96,7 @@ export function createTown(canvas, me, onLantern) {
       box(x + 12, y + 80, 24, 24, "#ffc857"); box(x + 84, y + 80, 24, 24, "#ffc857");
       text(name, x + 60, y + 168);
     }
+    drawFair(ctx, t, text);
   }
 
   function tree() {
@@ -140,12 +152,15 @@ export function createTown(canvas, me, onLantern) {
     // draw back to front, tree included
     list.push({ y: TREE.y, isTree: true });
     list.sort((a, b) => a.y - b.y).forEach(p => p.isTree ? tree() : person(p, now));
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    drawConfetti(ctx, now, canvas.width, canvas.height);
     celebrate(now);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
   return {
+    ride() { rideStart ||= performance.now(); },
     setWishes(list) { lanterns = list.slice(-18); },
     say(msg) { me.msg = msg; me.msgAt = Date.now(); me.msgUntil = performance.now() + 5000; },
     setPlayers(players, myId) {

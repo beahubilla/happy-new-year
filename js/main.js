@@ -1,5 +1,6 @@
 import { OPTIONS, drawSprite, cleanLook } from "./sprite.js";
 import { createTown } from "./town.js";
+import { openGame } from "./games.js";
 import { connect } from "./net.js";
 import { startCountdown } from "./countdown.js";
 
@@ -79,7 +80,10 @@ $("#enter").onclick = async () => {
   $("#game").hidden = false;
   town = createTown($("#town"), me, w => {
     $("#lantern").textContent = `${w.text} (from ${w.name})`;
-  });
+  }, id => openGame(id, say));
+  const show = () => $("#town").scrollIntoView({ block: "nearest" });
+  $("#ride").onclick = () => { town.ride(); show(); say("Wheee! 🎢"); };
+  document.querySelectorAll("[data-game]").forEach(b => (b.onclick = () => openGame(b.dataset.game, say)));
   town.setPlayers(latest, net.id);
   town.setWishes(wishList);
   updateCount();
