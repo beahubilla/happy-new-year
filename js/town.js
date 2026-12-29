@@ -1,4 +1,5 @@
 import { drawSprite, cleanLook } from "./sprite.js";
+import { midnight } from "./countdown.js";
 
 const W = 960, H = 640, TREE = { x: 480, y: 300 };
 const HOUSES = [[60, 60, "#ef476f", "Bakery"], [260, 40, "#3ec1a8", "Tea House"],
@@ -6,12 +7,14 @@ const HOUSES = [[60, 60, "#ef476f", "Bakery"], [260, 40, "#3ec1a8", "Tea House"]
   [80, 420, "#ff914d", "Noodles"], [760, 420, "#3ec1a8", "Flowers"]];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export function createTown(canvas, me) {
+const lanternPos = i => ({ x: TREE.x - 38 + (i % 6) * 14, y: TREE.y - 128 + Math.floor(i / 6) * 28 });
+
+export function createTown(canvas, me, onLantern) {
   const ctx = canvas.getContext("2d");
   const others = new Map();
   const keys = new Set();
   let target = null, cam = { x: 0, y: 0 }, last = performance.now();
-  let wishCount = 0;
+  let lanterns = [];
 
   addEventListener("keydown", e => {
     if (e.target.tagName === "INPUT") return;
@@ -22,10 +25,16 @@ export function createTown(canvas, me) {
   addEventListener("blur", () => keys.clear());
   canvas.addEventListener("pointerdown", e => {
     const b = canvas.getBoundingClientRect();
-    target = {
+    const tap = {
       x: (e.clientX - b.left - canvas.clientLeft) * canvas.width / canvas.clientWidth + cam.x,
       y: (e.clientY - b.top - canvas.clientTop) * canvas.height / canvas.clientHeight + cam.y,
     };
+    const hit = lanterns.findIndex((_, i) => {
+      const p = lanternPos(i);
+      return Math.abs(tap.x - p.x - 4) <= 7 && Math.abs(tap.y - p.y - 5) <= 12;
+    });
+    if (hit >= 0) onLantern(lanterns[hit]);
+    else target = tap;
   });
 
   const held = (...k) => k.some(n => keys.has(n)) ? 1 : 0;
@@ -40,8 +49,8 @@ export function createTown(canvas, me) {
     const len = Math.hypot(dx, dy);
     me.moving = len > 0;
     if (!len) return;
-    me.x = Math.round(clamp(me.x + dx / len * 160 * dt, 20, W - 20));
-    me.y = Math.round(clamp(me.y + dy / len * 160 * dt, 200, H - 10));
+    me.x = clamp(me.x + dx / len * 160 * dt, 20, W - 20);
+    me.y = clamp(me.y + dy / len * 160 * dt, 200, H - 10);
   }
 
   function text(str, x, y, color = "#fff4d6", bg) {
@@ -82,10 +91,10 @@ export function createTown(canvas, me) {
     box(TREE.x - 12, TREE.y - 50, 24, 60, "#6b3e26");
     [[100, -80], [76, -108], [48, -136]].forEach(([w, y]) =>
       box(TREE.x - w / 2, TREE.y + y, w, 36, "#1f8a5f"));
-    for (let i = 0; i < Math.min(wishCount, 18); i++) {
-      const x = TREE.x - 38 + (i % 6) * 14, y = TREE.y - 128 + Math.floor(i / 6) * 28;
+    lanterns.forEach((_, i) => {
+      const { x, y } = lanternPos(i);
       box(x, y, 8, 10, i % 2 ? "#ef476f" : "#ffc857");
-    }
+    });
     text("Wishing tree", TREE.x, TREE.y + 28);
   }
 
@@ -94,6 +103,24 @@ export function createTown(canvas, me) {
     drawSprite(ctx, p.look, p.x, p.y, 3, step);
     text(p.name, p.x, p.y + 16);
     if (p.msg && now < p.msgUntil) text(p.msg, p.x, p.y - 62, "#1b1840", "#fff4d6");
+  }
+
+  function celebrate(now) {
+    if (Date.now() < midnight) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const colors = ["#ffc857", "#ef476f", "#3ec1a8", "#5b8def", "#b56cff"];
+    for (let i = 0; i < 7; i++) {
+      const p = still ? 0.6 : (now / 1300 + i * 0.29) % 1;
+      const x = canvas.width * ((i * 0.31 + 0.1) % 1), y = 60 + (i * 71) % (canvas.height / 2);
+      for (let a = 0; a < 16; a++)
+        box(x + Math.cos(a * Math.PI / 8) * p * 90, y + Math.sin(a * Math.PI / 8) * p * 90 + p * p * 30, 5, 5, colors[i % 5]);
+    }
+    ctx.font = "bold 24px 'Pixelify Sans', monospace";
+    ctx.textAlign = "center";
+    box(0, 12, canvas.width, 40, "#ef476f");
+    ctx.fillStyle = "#fff4d6";
+    ctx.fillText("Happy New Year 2027!", canvas.width / 2, 40);
   }
 
   function frame(now) {
@@ -113,12 +140,13 @@ export function createTown(canvas, me) {
     // draw back to front, tree included
     list.push({ y: TREE.y, isTree: true });
     list.sort((a, b) => a.y - b.y).forEach(p => p.isTree ? tree() : person(p, now));
+    celebrate(now);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
   return {
-    setWishCount(n) { wishCount = n; },
+    setWishes(list) { lanterns = list.slice(-18); },
     say(msg) { me.msg = msg; me.msgAt = Date.now(); me.msgUntil = performance.now() + 5000; },
     setPlayers(players, myId) {
       for (const id of others.keys()) if (!players[id]) others.delete(id);

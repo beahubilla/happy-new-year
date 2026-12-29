@@ -1,6 +1,7 @@
 import { OPTIONS, drawSprite, cleanLook } from "./sprite.js";
 import { createTown } from "./town.js";
 import { connect } from "./net.js";
+import { startCountdown } from "./countdown.js";
 
 const $ = s => document.querySelector(s);
 const status = t => ($("#status").textContent = t);
@@ -44,6 +45,15 @@ $("#random").onclick = () => {
   render();
 };
 render();
+startCountdown($("#countdown"));
+
+$("#share").onclick = async () => {
+  const url = location.origin + location.pathname;
+  try {
+    if (navigator.share) await navigator.share({ title: "Lantern Town", text: "Make a New Year wish with me!", url });
+    else { await navigator.clipboard.writeText(url); $("#share").textContent = "Link copied"; }
+  } catch {}
+};
 
 $("#enter").onclick = async () => {
   const name = $("#name").value.trim() || "Guest";
@@ -52,7 +62,7 @@ $("#enter").onclick = async () => {
   status("Opening the town gates…");
 
   const me = { name, look, x: 420 + Math.floor(Math.random() * 120), y: 420, msg: "", msgAt: 0 };
-  let town, net, latest = {};
+  let town, net, latest = {}, wishList = [];
   try {
     net = await connect({
       onPlayers: p => { latest = p; town?.setPlayers(p, net?.id); updateCount(); },
@@ -67,9 +77,11 @@ $("#enter").onclick = async () => {
 
   $("#creator").hidden = true;
   $("#game").hidden = false;
-  town = createTown($("#town"), me);
+  town = createTown($("#town"), me, w => {
+    $("#lantern").textContent = `${w.text} (from ${w.name})`;
+  });
   town.setPlayers(latest, net.id);
-  town.setWishCount($("#wishes").children.length);
+  town.setWishes(wishList);
   updateCount();
 
   function updateCount() {
@@ -83,7 +95,8 @@ $("#enter").onclick = async () => {
       li.textContent = `${w.text} (from ${w.name})`;
       return li;
     }));
-    town?.setWishCount(list.length);
+    wishList = list;
+    town?.setWishes(list);
   }
 
   // Send only when something changed, plus a slow heartbeat.
