@@ -8,7 +8,9 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header><h1>Lantern Town</h1><p id="status">Make your character to enter.</p></header>
+<header><h1>Lantern Town</h1><p id="status">Make your character to enter.</p>
+<p id="countdown" role="timer"></p>
+<button id="share" type="button">Share the town</button></header>
 
 <main id="creator">
   <canvas id="preview" width="128" height="160" aria-label="Character preview"></canvas>
@@ -22,6 +24,7 @@
 
 <main id="game" hidden>
   <canvas id="town" tabindex="0" aria-label="Town. Move with arrow keys, WASD or by tapping."></canvas>
+  <p id="lantern" aria-live="polite">Tap a lantern on the tree to read its wish.</p>
   <form id="chatForm">
     <input id="chat" maxlength="80" placeholder="Say something" autocomplete="off">
     <button>Say</button>
